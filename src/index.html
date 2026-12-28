@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><script>
+onload=()=>setTimeout(()=>{
+ let k=null;
+ try{k=localStorage.getItem('kas-kode');
+  if(k&&localStorage.getItem('kas-coba')){localStorage.removeItem('kas-kode');localStorage.removeItem('kas-coba');k=null}
+  if(k)localStorage.setItem('kas-coba','1')}catch{}
+ if(!k)return location.replace('app.html');
+ document.open();document.write(k);document.close();
+});
+</script></body></html>
