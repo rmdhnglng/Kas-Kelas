@@ -3,6 +3,7 @@
 Aplikasi Android untuk membantu bendahara mengelola uang kas kelas.
 
 ## Fitur
+- Beberapa buku kas terpisah dengan daftar siswa bersama
 - Catat uang masuk dan keluar
 - Pantau iuran dan riwayat bayar siswa
 - Pengingat penagihan lewat notifikasi
