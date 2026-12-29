@@ -293,7 +293,11 @@ nav{left:16px;right:16px;transform:none;max-width:440px;margin:0 auto;justify-co
 .catatan{line-height:1.5}.catatan li{margin-bottom:6px}
 .lama summary{cursor:pointer;padding:12px 0;font-weight:700;color:var(--blue)}
 .cerita p{margin:6px 0 16px;line-height:1.65}
+#bukubar{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px}#bukubar[hidden]{display:none}
+#bukubar button{flex:none;width:auto;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+#bukubar button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 </style></head><body class="memuat"><main>
+<div id="bukubar" role="group" aria-label="Pilih buku kas" hidden></div>
 <div class="page on" id="p-beranda"><div class="top depan"><h1 id="judul" class="sr">Kas Kelas</h1><div class="kepala"><button id="akun" aria-label="Akun"><i id="ava">B</i><span><b id="anama">Bendahara</b><small id="identitas">Kas Kelas</small></span><em>▾</em></button>
 <button class="bulat" id="lonceng" aria-label="Notifikasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0"/></svg><i id="tanda" hidden></i></button><button class="bulat bmenu" aria-label="Buka menu Atur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></div><div class="isi"><div class="hero"><small>Total Saldo Kas</small><div id="saldo">Rp0</div>
 <div class="sum"><button class="kas masuk" id="kmasuk" aria-label="Catat uang masuk"><span id="blm">Bulan ini +Rp0</span><i aria-hidden="true">↗</i><em>Uang Masuk</em><b id="tm">Rp0</b></button><button class="kas keluar" id="kkeluar" aria-label="Catat uang keluar"><span id="blk">Bulan ini −Rp0</span><i aria-hidden="true">↘</i><em>Uang Keluar</em><b id="tk">Rp0</b></button></div></div>
@@ -335,7 +339,7 @@ nav{left:16px;right:16px;transform:none;max-width:440px;margin:0 auto;justify-co
 <select id="waktu" aria-label="Periode"><option value="semua">Semua waktu</option><option value="hari">Hari ini</option><option value="minggu">Minggu ini</option><option value="bulan">Bulan ini</option></select><select id="fkat" aria-label="Kategori"></select>
 <ul id="list"></ul><section class="box"><b>Ekspor laporan</b><small>Berisi catatan yang sedang ditampilkan.</small><div class="sebaris dua"><button id="xpdf">PDF</button><button id="xxls">Excel</button></div></section></div></div>
 <div class="page" id="p-atur"><div class="top"><button class="bulat" id="kembali" aria-label="Kembali"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Atur</h2><p>Kelola iuran, data siswa, dan data kas</p></div><div class="isi">
-<h3>Kas kelas</h3><div class="grup"><details class="atur" name="atur" ><summary><span>Iuran dan siswa<small>Nominal, nama kelas, daftar nama</small></span></summary><div class="badan"><label for="iuran">Nominal iuran per anak (Rp)</label><input id="iuran" inputmode="numeric">
+<h3>Kas kelas</h3><div class="grup"><details class="atur" name="atur" id="abuku"><summary><span>Buku kas<small>Pisahkan kas dan iuran lain</small></span></summary><div class="badan"><small id="bket"></small><label for="bnama">Nama buku</label><input id="bnama" maxlength="24"><button class="wide utama" id="btambah">Tambah buku baru</button><button class="wide" id="bganti">Ganti nama buku ini</button><button class="wide" id="bhapus">Hapus buku ini</button></div></details><details class="atur" name="atur" ><summary><span>Iuran dan siswa<small>Nominal, nama kelas, daftar nama</small></span></summary><div class="badan"><label for="iuran">Nominal iuran per anak (Rp)</label><input id="iuran" inputmode="numeric">
 <small>Nominal baru berlaku ke depan. Catatan lama dan siswa yang sudah lunas tidak berubah.</small>
 <label for="bendahara">Nama bendahara</label><input id="bendahara" maxlength="30">
 <label for="kelas">Nama kelas</label><input id="kelas" maxlength="30">
@@ -435,7 +439,7 @@ const tglID=t=>t.split('-').reverse().join('/');
 let tampilan=[];
 let sebelum='beranda';
 const buka=p=>document.querySelector('nav [data-p='+p+']').click();
-let jenis='masuk',data=[],col=null;
+let aktif='',jenis='masuk',data=[],col=null;
 let tglDiubah=false,ketAuto=false;
 const galat=(f,t)=>{$('e'+f).textContent=t;$(f).setAttribute('aria-invalid',!!t)};
 const judulSimpan=()=>$('simpan').textContent=jenis==='masuk'?'Simpan Uang Masuk':'Simpan Uang Keluar';
@@ -608,7 +612,7 @@ $('sset').onclick=async()=>{
  if(!baru.iuran){$('pset').textContent='Isi nominal iuran dulu.';return}
  if(baru.iuran!==set.iuran&&data.some(x=>x.sid)){const lunas=set.siswa.filter(a=>data.some(x=>x.sid===a.id)).length;
   if(!await tanya('Ubah iuran jadi '+rp(baru.iuran)+'?','Hanya berlaku ke depan. '+lunas+' anak yang sudah lunas tetap lunas dan saldo tidak berubah. Yang belum bayar ditagih '+rp(baru.iuran)+'.','Ubah'))return}
- try{if(cset)await cset.set(baru);else localStorage.setItem('kas-set',JSON.stringify(baru));
+ try{if(cset)await cset.set(baru);else tulisSet(baru);
   set=baru;isiAtur();anggota();pas();$('pset').textContent='';toast('✓ Pengaturan disimpan')}
  catch{toast('Gagal menyimpan pengaturan. Coba lagi.',true)}
 };
@@ -627,7 +631,7 @@ $('rcari').oninput=riwayat;$('waktu').onchange=e=>{waktu=e.target.value;riwayat(
 document.querySelectorAll('[data-arah]').forEach(c=>c.onclick=()=>{arah=c.dataset.arah;document.querySelectorAll('[data-arah]').forEach(e=>e.setAttribute('aria-pressed',e===c));riwayat()});
 isiAtur();
 history.scrollRestoration='manual';addEventListener('pageshow',()=>scrollTo(0,0));
-const lokal=()=>{try{localStorage.setItem('kas',JSON.stringify(data));return true}catch{return false}};
+const lokal=()=>{try{localStorage.setItem('kas'+akhir(aktif),JSON.stringify(data));return true}catch{return false}};
 const gagal=()=>toast('Gagal menyimpan. Coba lagi.',true);
 async function hapus(id){
  try{if(col)await col.doc(id).delete();else{const lama=data;data=data.filter(x=>x.id!==id);if(!lokal()){data=lama;throw 0}}render();toast('✓ Transaksi dihapus')}catch{toast('Gagal menghapus. Coba lagi.',true)}
@@ -827,7 +831,8 @@ pakaiTampilan();
 let cadangan=null;
 const info=t=>$('prawat').textContent=t;
 $('ekspor').onclick=()=>{
- const t=$('teks');t.value=JSON.stringify({aplikasi:'kas-kelas',pengaturan:set,transaksi:data});t.select();
+ const t=$('teks');t.value=JSON.stringify(col?{aplikasi:'kas-kelas',pengaturan:set,transaksi:data}:{aplikasi:'kas-kelas',pengaturan:ambil('kas-set',set),transaksi:ambil('kas',[]),
+ buku:daftarBuku().map(b=>b.id?{...b,set:ambil('kas-set-'+b.id,null),transaksi:ambil('kas-'+b.id,[])}:b)});t.select();
  let ok=false;try{ok=document.execCommand('copy')}catch{}
  if(ok){simpanan.taruh('kas-cadang',String(Date.now()));cekCadangan();toast('✓ Cadangan tersalin')}
  info(ok?'Cadangan tersalin. Tempel dan simpan di tempat aman.':'Salin manual teks di kotak cadangan.');
@@ -837,23 +842,29 @@ $('periksa').onclick=()=>{
  cadangan=null;$('pulih').hidden=true;
  try{const c=JSON.parse($('teks').value),p=c.pengaturan;
   if(c.aplikasi!=='kas-kelas'||!Array.isArray(c.transaksi)||!c.transaksi.every(sah)||!p||!(p.iuran>0)||!Array.isArray(p.siswa)||!p.siswa.every(a=>a&&typeof a.id==='string'&&typeof a.nama==='string'))throw 0;
+  if(c.buku&&!c.buku.every(b=>b&&/^[a-z0-9]{0,20}$/.test(b.id)&&typeof b.nama==='string'&&(!b.id||Array.isArray(b.transaksi)&&b.transaksi.every(sah))))throw 0;
   cadangan=c;$('pulih').hidden=false;info(c.transaksi.length+' catatan ditemukan. Pengaturan akan diganti, catatan lain tidak dihapus.');
  }catch{info('Teks ini bukan cadangan Kas Kelas yang sah.')}
 };
 $('pulih').onclick=async()=>{
  if(!cadangan||!await tanya('Pulihkan cadangan?','Pengaturan dan daftar anak akan diganti. Catatan dengan ID sama akan ditimpa.','Pulihkan',true))return;$('pulih').disabled=true;info('Memulihkan…');
  try{
+  if(!col)pindah('');
   for(const {id,...x} of cadangan.transaksi){
    if(col)await col.doc(id).set(x);else data=[...data.filter(y=>y.id!==id),{id,...x}];
   }
   if(cset)await cset.set(cadangan.pengaturan);else{if(!lokal())throw 0;localStorage.setItem('kas-set',JSON.stringify(cadangan.pengaturan))}
+  if(!col&&cadangan.buku){const d=daftarBuku();
+   for(const b of cadangan.buku){const i=d.findIndex(x=>x.id===b.id),x={id:b.id,nama:b.nama};i<0?d.push(x):d[i]=x;
+    if(b.id){const peta=new Map([...ambil('kas-'+b.id,[]),...b.transaksi].map(y=>[y.id,y]));localStorage.setItem('kas-'+b.id,JSON.stringify([...peta.values()]));if(b.set)localStorage.setItem('kas-set-'+b.id,JSON.stringify(b.set))}}
+   simpanBuku(d);barBuku(d)}
   set=cadangan.pengaturan;isiAtur();render();$('pulih').hidden=true;cadangan=null;$('teks').value='';info('');toast('✓ Data berhasil dipulihkan');
  }catch{info('Pemulihan gagal. Coba lagi.')}
  $('pulih').disabled=false;
 };
 // UPDATE: ubah VERSI, TANGGAL, dan FITUR setiap ada versi baru.
-const VERSI='3.9.2',TANGGAL='28 Desember 2026';
-const BARU=3,FITUR=['Penjelasan proyek di bagian Tentang','Halaman Atur lebih ringkas','Notifikasi memakai ikon Kas Kelas','Jarak tombol menu bawah mengikuti lebar layar','Menu bawah lebih ringkas','Beranda lebih simpel dan menu bawah melayang','Kunci PIN','Header baru: akun, notifikasi, dan menu Atur di pojok kanan','Grafik dan transaksi terbaru di Beranda','Kategori, ekspor PDF dan Excel','Cadangan ke file','Riwayat bayar per siswa','Tombol + melayang dan panel bawah','Tarik untuk muat ulang','Geser untuk menutup pesan','Kartu ringkasan bisa digeser','Halaman Atur baru: saldo awal, jumlah siswa, dan reset data','Halaman Catat baru dengan pilihan iuran siswa','Riwayat: cari, filter, ubah, dan hapus catatan','Halaman Iuran baru: Tandai Lunas dan Batalkan','Tema gelap sebagai bawaan','Beranda lebih lega','Tab bawah lebih halus','Update aplikasi dengan memilih file','Konfirmasi sebelum hapus dan bayar iuran','Pesan setelah data disimpan','Petunjuk saat data masih kosong','Teks dan tombol lebih nyaman di semua layar'];
+const VERSI='4.0',TANGGAL='29 Desember 2026';
+const BARU=3,FITUR=['Buku kas terpisah untuk iuran lain','Penjelasan proyek di bagian Tentang','Halaman Atur lebih ringkas','Notifikasi memakai ikon Kas Kelas','Jarak tombol menu bawah mengikuti lebar layar','Menu bawah lebih ringkas','Beranda lebih simpel dan menu bawah melayang','Kunci PIN','Header baru: akun, notifikasi, dan menu Atur di pojok kanan','Grafik dan transaksi terbaru di Beranda','Kategori, ekspor PDF dan Excel','Cadangan ke file','Riwayat bayar per siswa','Tombol + melayang dan panel bawah','Tarik untuk muat ulang','Geser untuk menutup pesan','Kartu ringkasan bisa digeser','Halaman Atur baru: saldo awal, jumlah siswa, dan reset data','Halaman Catat baru dengan pilihan iuran siswa','Riwayat: cari, filter, ubah, dan hapus catatan','Halaman Iuran baru: Tandai Lunas dan Batalkan','Tema gelap sebagai bawaan','Beranda lebih lega','Tab bawah lebih halus','Update aplikasi dengan memilih file','Konfirmasi sebelum hapus dan bayar iuran','Pesan setelah data disimpan','Petunjuk saat data masih kosong','Teks dan tombol lebih nyaman di semua layar'];
 const simpanan={ambil:k=>{try{return localStorage.getItem(k)}catch{return null}},taruh:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 $('versi').textContent='Versi '+VERSI+' · '+TANGGAL;
 FITUR.forEach((f,i)=>{const li=document.createElement('li');li.textContent=f;$(i<BARU?'baru':'dulu').append(li)});
@@ -869,8 +880,35 @@ $('cek').onclick=async()=>{
   if(v[1]===VERSI)$('pcek').textContent='Sudah versi terbaru.';else{$('pcek').textContent='Memuat versi '+v[1]+'…';location.reload()}
  }catch{$('pcek').textContent='Tidak bisa cek update. Periksa internet.'}
 };
+const AWAL=JSON.stringify(set),akhir=id=>id?'-'+id:'';
+const ambil=(k,d)=>JSON.parse(localStorage.getItem(k))||d;
+const daftarBuku=()=>ambil('kas-buku',[{id:'',nama:'Kas Kelas'},{id:'lain',nama:'Iuran Lainnya'}]);
+const simpanBuku=d=>localStorage.setItem('kas-buku',JSON.stringify(d));
+function bacaBuku(){
+ const d=daftarBuku();aktif=localStorage.getItem('kas-aktif')||'';if(!d.some(b=>b.id===aktif))aktif='';
+ const utama=ambil('kas-set',JSON.parse(AWAL));
+ data=ambil('kas'+akhir(aktif),[]);set=aktif?{...utama,periode:'',...ambil('kas-set-'+aktif,{})}:utama;
+ barBuku(d)}
+// nama kelas, bendahara, dan siswa dipakai bersama; nominal dan periode per buku
+function tulisSet(s){
+ if(!aktif)return localStorage.setItem('kas-set',JSON.stringify(s));
+ const {iuran,periode,...bersama}=s;
+ localStorage.setItem('kas-set',JSON.stringify({...ambil('kas-set',JSON.parse(AWAL)),...bersama}));
+ localStorage.setItem('kas-set-'+aktif,JSON.stringify({iuran,periode}))}
+function barBuku(d){
+ const bar=$('bukubar');bar.hidden=false;bar.textContent='';
+ for(const b of d){const t=document.createElement('button');t.type='button';t.textContent=b.nama;t.setAttribute('aria-pressed',b.id===aktif);t.onclick=()=>pindah(b.id);bar.append(t)}
+ const n=d.find(b=>b.id===aktif).nama;$('bket').textContent='Sedang dibuka: '+n;$('bhapus').hidden=!aktif}
+function pindah(id){
+ localStorage.setItem('kas-aktif',id);bacaBuku();bersihkan();isiAtur();render();pas()}
+$('btambah').onclick=()=>{const nama=$('bnama').value.trim();if(!nama)return toast('Isi nama buku dulu.',true);
+ const id='b'+Date.now().toString(36);simpanBuku([...daftarBuku(),{id,nama}]);$('bnama').value='';pindah(id);toast('✓ Buku dibuat')};
+$('bganti').onclick=()=>{const nama=$('bnama').value.trim();if(!nama)return toast('Isi nama baru dulu.',true);
+ simpanBuku(daftarBuku().map(b=>b.id===aktif?{...b,nama}:b));$('bnama').value='';bacaBuku();toast('✓ Nama diganti')};
+$('bhapus').onclick=async()=>{const id=aktif;if(!id||!await tanya('Hapus buku ini?','Semua catatan di buku ini ikut terhapus. Buku lain tetap ada.','Hapus',true))return;
+ simpanBuku(daftarBuku().filter(b=>b.id!==id));localStorage.removeItem('kas-'+id);localStorage.removeItem('kas-set-'+id);pindah('');toast('✓ Buku dihapus')};
 function pakaiLokal(){
- try{data=JSON.parse(localStorage.getItem('kas'))||[];set=JSON.parse(localStorage.getItem('kas-set'))||set}catch{}
+ try{bacaBuku()}catch{}
  isiAtur();$('sset').disabled=false;
  $('pesan').textContent='Data hanya tersimpan di HP ini.';$('simpan').disabled=false;render();selesaiMuat();
 }
@@ -923,7 +961,7 @@ addEventListener('touchcancel',()=>{ty=null;tandaTarik('',null)});
 addEventListener('touchend',()=>{if(ty===null)return;ty=null;tandaTarik('',null);if(jarak>110)muatUlang()});
 function muatUlang(){
  document.body.classList.add('memuat');
- try{if(!col){data=JSON.parse(localStorage.getItem('kas'))||[];set=JSON.parse(localStorage.getItem('kas-set'))||set}render()}catch{toast('Gagal memuat ulang.',true);document.body.classList.remove('memuat');return}
+ try{if(!col)bacaBuku();render()}catch{toast('Gagal memuat ulang.',true);document.body.classList.remove('memuat');return}
  setTimeout(()=>{document.body.classList.remove('memuat');pas();toast('✓ Data dimuat ulang')},500);
 }
 
