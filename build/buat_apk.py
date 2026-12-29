@@ -17,7 +17,7 @@ def pool(strs):
 A={'theme':0x01010000,'label':0x01010001,'icon':0x01010002,'name':0x01010003,'exported':0x01010010,'configChanges':0x0101001f,
 'minSdkVersion':0x0101020c,'versionCode':0x0101021b,'versionName':0x0101021c,'windowSoftInputMode':0x0101022b,'targetSdkVersion':0x01010270}
 URI='http://schemas.android.com/apk/res/android';PKG='id.kaskelas.app'
-tree=('manifest',[('versionCode',20),('versionName','3.9.2'),('package',PKG)],[
+tree=('manifest',[('versionCode',21),('versionName','4.0'),('package',PKG)],[
  ('uses-sdk',[('minSdkVersion',26),('targetSdkVersion',34)],[]),
  ('uses-permission',[('name','android.permission.INTERNET')],[]),
  ('uses-permission',[('name','android.permission.POST_NOTIFICATIONS')],[]),
